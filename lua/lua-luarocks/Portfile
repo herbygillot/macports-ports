@@ -1,13 +1,10 @@
 # -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
 
 PortSystem          1.0
-PortGroup           github 1.0
 PortGroup           lua 1.0
 
 name                lua-luarocks
-github.setup        luarocks luarocks 3.9.2 v
-# Change github.tarball_from to 'releases' or 'archive' next update
-github.tarball_from tarball
+version             3.13.0
 revision            0
 license             MIT
 categories          lua devel
@@ -24,10 +21,15 @@ long_description    \
     repositories, and multiple local rocks trees.
 
 homepage            https://luarocks.org/
+master_sites        ${homepage}releases/
+distname            luarocks-${version}
 
-checksums           rmd160  4ddf475e1934d6c6de351b91d7787750b84afa9a \
-                    sha256  1097a4c8394454b8777823a72e44e88e1bd8015f5022ac8101af6333a315864e \
-                    size    5350213
+checksums           rmd160  ba785b93020fd92acc890bbe53f079940ab867b8 \
+                    sha256  245bf6ec560c042cb8948e3d661189292587c5949104677f1eecddc54dbe7e37 \
+                    size    441909
+
+# lua55 is not yet in the lua PortGroup's default lua.branches
+lua.branches        5.5 5.4 5.3 5.2 5.1
 
 patchfiles          patch-src_luarocks_core_cfg.diff
 post-patch {
@@ -63,17 +65,18 @@ subport lua-luarocks {
                         ${destroot}${prefix}/etc/luarocks/config-${lua.default_version}.lua
 
         # create config files for all Lua versions so that `luarocks --version` works properly
+        # install-config only copies the file, so the build/config-X.Y.lua target must be named too
         foreach branch ${lua.branches} {
             lua.version ${branch} ; # this is dangerous because it is *not* correct for the rest of the build
             system      -W ${worksrcpath} \
-                        "make -w install-config \
+                        "make -w ./build/config-${branch}.lua install-config \
                         DESTDIR=${destroot} \
                         LUA_VERSION=${branch} \
+                        LUA=${lua.bin} \
                         LUA_BINDIR=[file dirname ${lua.bin}] \
                         LUA_DIR=${lua.dir} \
                         LUA_INCDIR=${lua.dir}/include \
-                        LUA_LIBDIR=${lua.dir}/lib \
-                        LUA_INTERPRETER=[file tail ${lua.bin}]"
+                        LUA_LIBDIR=${lua.dir}/lib"
 
             # this is for compatibly only
             # once all ports have been successfully moved to the new structure, this can be removed
@@ -84,6 +87,10 @@ subport lua-luarocks {
         }
     }
 }
+
+livecheck.type      regex
+livecheck.url       ${master_sites}
+livecheck.regex     {luarocks-(\d+(?:\.\d+)+)\.tar\.gz}
 
 configure.args      --with-lua-bin=[file dirname ${lua.bin}] \
                     --with-lua=${lua.dir} \
