@@ -1,0 +1,73 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           github 1.0
+PortGroup           cmake 1.1
+PortGroup           qt6 1.0
+
+github.setup        mgba-emu mgba 0.11.0
+github.tarball_from archive
+revision            0
+
+categories          emulators games
+license             MPL-2
+maintainers         {gmail.com:herby.gillot @herbygillot} openmaintainer
+
+description         Game Boy Advance emulator
+long_description    mGBA is an emulator for running Game Boy Advance games. \
+                    It aims to be faster and more accurate than many existing \
+                    Game Boy Advance emulators, and also runs Game Boy and \
+                    Game Boy Color games. This port provides the Qt \
+                    application, the SDL command-line frontend and libmgba.
+
+homepage            https://mgba.io/
+
+checksums           rmd160  7d2360f45985754681fdc994d37a1cea2c4a3a84 \
+                    sha256  0aa766c19087ae34ad23d85889e540c80a459f9de49ea1b76efee160bbb7aadf \
+                    size    16177686
+
+# Install into applications_dir, keep Qt unbundled and turn off the self-updater.
+patchfiles          patch-macports-install.diff
+
+compiler.cxx_standard 2017
+
+depends_build-append \
+                    path:bin/pkg-config:pkgconfig
+
+depends_lib-append  path:lib/libavcodec.dylib:ffmpeg \
+                    port:freetype \
+                    port:json-c \
+                    port:libedit \
+                    port:libelf \
+                    port:libepoxy \
+                    port:libpng \
+                    port:libzip \
+                    port:lua54 \
+                    port:SDL3 \
+                    port:sqlite3 \
+                    port:zlib
+
+qt6.depends_lib-append \
+                    qtmultimedia
+
+# Use the system OpenGL framework, not mesa's libGL, which libepoxy +x11 pulls in.
+set gl_framework    ${configure.sdkroot}/System/Library/Frameworks/OpenGL.framework
+
+configure.args-append \
+                    -DOPENGL_INCLUDE_DIR=${gl_framework} \
+                    -DOPENGL_gl_LIBRARY=${gl_framework} \
+                    -DAPPDIR=${applications_dir} \
+                    -DDATADIR=${applications_dir}/mGBA.app/Contents/Resources \
+                    -DSKIP_MAC_DEPLOY=ON \
+                    -DBUILD_QT=ON \
+                    -DBUILD_SDL=ON \
+                    -DSDL_VERSION=3 \
+                    -DUSE_LUA=5.4 \
+                    -DUSE_DISCORD_RPC=OFF \
+                    -DUSE_MINIZIP=OFF \
+                    -DBUILD_UPDATER=OFF
+
+test.run            yes
+test {
+    system -W ${build.dir} "./sdl/mgba --version"
+}
